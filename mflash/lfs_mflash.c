@@ -37,13 +37,35 @@ int lfs_mflash_read(const struct lfs_config *lfsc, lfs_block_t block, lfs_off_t 
 {
     struct lfs_mflash_ctx *ctx;
     uint32_t flash_addr;
+    uint32_t block_off;
 
     assert(lfsc);
     ctx = (struct lfs_mflash_ctx *)lfsc->context;
     assert(ctx);
 
-    assert(UINT32_MAX - ctx->start_addr >= (uint32_t)block * lfsc->block_size + off);
-    flash_addr = ctx->start_addr + block * lfsc->block_size + off;
+    /* The flash address is computed in steps, and every step that would wrap
+     * around is rejected before its arithmetic is performed. These are runtime
+     * checks rather than asserts so the protection also holds in release
+     * builds, where assert() is compiled out. */
+
+    /* A zero block size would make the division below a divide-by-zero. */
+    if (lfsc->block_size == 0U)
+        return LFS_ERR_INVAL;
+
+    /* block * block_size must stay within uint32_t. */
+    if ((uint32_t)block > UINT32_MAX / lfsc->block_size)
+        return LFS_ERR_INVAL;
+    block_off = (uint32_t)block * lfsc->block_size;
+
+    /* Adding the intra-block offset must not overflow the block offset. */
+    if (off > UINT32_MAX - block_off)
+        return LFS_ERR_INVAL;
+    block_off += off;
+
+    /* Rebasing the offset onto the partition start must not overflow. */
+    if (block_off > UINT32_MAX - ctx->start_addr)
+        return LFS_ERR_INVAL;
+    flash_addr = ctx->start_addr + block_off;
 
     if (mflash_drv_read(flash_addr, buffer, size) != kStatus_Success)
         return LFS_ERR_IO;
@@ -57,19 +79,47 @@ int lfs_mflash_prog(
     status_t status = kStatus_Success;
     struct lfs_mflash_ctx *ctx;
     uint32_t flash_addr;
+    uint32_t block_off;
 
     assert(lfsc);
     ctx = (struct lfs_mflash_ctx *)lfsc->context;
     assert(ctx);
 
-    assert(UINT32_MAX - ctx->start_addr >= (uint32_t)block * lfsc->block_size + off);
-    flash_addr = ctx->start_addr + block * lfsc->block_size + off;
+    /* Reject any step that would wrap around; see lfs_mflash_read. */
 
-    assert(mflash_drv_is_page_aligned(size));
+    /* A zero block size would make the division below a divide-by-zero. */
+    if (lfsc->block_size == 0U)
+        return LFS_ERR_INVAL;
+
+    /* block * block_size must stay within uint32_t. */
+    if ((uint32_t)block > UINT32_MAX / lfsc->block_size)
+        return LFS_ERR_INVAL;
+    block_off = (uint32_t)block * lfsc->block_size;
+
+    /* Adding the intra-block offset must not overflow the block offset. */
+    if (off > UINT32_MAX - block_off)
+        return LFS_ERR_INVAL;
+    block_off += off;
+
+    /* Rebasing the offset onto the partition start must not overflow. */
+    if (block_off > UINT32_MAX - ctx->start_addr)
+        return LFS_ERR_INVAL;
+    flash_addr = ctx->start_addr + block_off;
+
+    /* The loop below advances one page at a time, so a non page-aligned size
+     * would program past the requested range. */
+    if (!mflash_drv_is_page_aligned(size))
+        return LFS_ERR_INVAL;
+
+    /* The last byte written is flash_addr + size - 1, so checking the whole
+     * range once here keeps the loop body free of per-page overflow checks.
+     * The subtraction is guarded against a zero size, and the comparison is
+     * arranged so that neither side can wrap. */
+    if ((size != 0U) && ((size - 1U) > (UINT32_MAX - flash_addr)))
+        return LFS_ERR_INVAL;
 
     for (uint32_t page_ofs = 0; page_ofs < size; page_ofs += MFLASH_PAGE_SIZE)
     {
-        assert(UINT32_MAX - flash_addr >= page_ofs);
         status = mflash_drv_page_program(flash_addr + page_ofs, (void *)((uintptr_t)buffer + page_ofs));
         if (status != kStatus_Success)
             break;
@@ -86,17 +136,36 @@ int lfs_mflash_erase(const struct lfs_config *lfsc, lfs_block_t block)
     status_t status = kStatus_Success;
     struct lfs_mflash_ctx *ctx;
     uint32_t flash_addr;
+    uint32_t block_off;
 
     assert(lfsc);
     ctx = (struct lfs_mflash_ctx *)lfsc->context;
     assert(ctx);
 
-    assert(UINT32_MAX - ctx->start_addr >= (uint32_t)block * lfsc->block_size);
-    flash_addr = ctx->start_addr + block * lfsc->block_size;
+    /* Reject any step that would wrap around; see lfs_mflash_read. */
+
+    /* A zero block size would make the division below a divide-by-zero. */
+    if (lfsc->block_size == 0U)
+        return LFS_ERR_INVAL;
+
+    /* block * block_size must stay within uint32_t. */
+    if ((uint32_t)block > UINT32_MAX / lfsc->block_size)
+        return LFS_ERR_INVAL;
+    block_off = (uint32_t)block * lfsc->block_size;
+
+    /* Rebasing the offset onto the partition start must not overflow. */
+    if (block_off > UINT32_MAX - ctx->start_addr)
+        return LFS_ERR_INVAL;
+    flash_addr = ctx->start_addr + block_off;
+
+    /* The last byte erased is flash_addr + block_size - 1, so the whole range
+     * is checked once here instead of per sector inside the loop. block_size
+     * is known to be non-zero, so the subtraction cannot wrap. */
+    if ((lfsc->block_size - 1U) > (UINT32_MAX - flash_addr))
+        return LFS_ERR_INVAL;
 
     for (uint32_t sector_ofs = 0; sector_ofs < lfsc->block_size; sector_ofs += MFLASH_SECTOR_SIZE)
     {
-        assert(UINT32_MAX - flash_addr >= sector_ofs);
         status = mflash_drv_sector_erase(flash_addr + sector_ofs);
         if (status != kStatus_Success)
             break;
