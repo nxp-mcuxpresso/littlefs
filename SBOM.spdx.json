@@ -2,20 +2,20 @@
   "SPDXID": "SPDXRef-DOCUMENT",
   "spdxVersion": "SPDX-2.3",
   "creationInfo": {
-    "created": "2025-05-21T08:50:13Z",
+    "created": "2026-11-10T02:31:54Z",
     "creators": [
       "Organization: NXP"
     ],
-    "licenseListVersion": "3.20"
+    "licenseListVersion": "3.28"
   },
-  "name": "littlefs-v25.06.00",
+  "name": "littlefs-v26.12.00",
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://nxp.com/spdx/1ba3c973-955f-4f85-ada8-f30a44e0e8cc",
+  "documentNamespace": "https://nxp.com/spdx/2a7f4754-749f-44e2-abd2-1513bfd22d91",
   "packages": [
     {
-      "SPDXID": "SPDXRef-package-1ba3c973-955f-4f85-ada8-f30a44e0e8cc",
+      "SPDXID": "SPDXRef-package-2a7f4754-749f-44e2-abd2-1513bfd22d91",
       "name": "littlefs",
-      "versionInfo": "v25.06.00",
+      "versionInfo": "v26.12.00",
       "licenseConcluded": "(BSD-3-Clause)",
       "licenseDeclared": "(BSD-3-Clause)",
       "downloadLocation": "https://github.com/nxp-mcuxpresso/littlefs",
@@ -30,21 +30,10 @@
       "versionInfo": "v2.9.1",
       "licenseConcluded": "BSD-3-Clause",
       "licenseDeclared": "BSD-3-Clause",
-      "downloadLocation": "NOASSERTION",
-      "originator": "Organization: littlefs-project",
+      "downloadLocation": "https://github.com/littlefs-project/littlefs/tree/v2.9.1",
+      "originator": "Organization: NXP",
       "supplier": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:github/littlefs-project/littlefs@v2.9.1",
-          "referenceType": "purl"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "d939ae70-203c-4441-80c5-6d204540110a",
-          "referenceType": "BlackDuck-ComponentOrigin"
-        }
-      ],
+      "externalRefs": [],
       "filesAnalyzed": false
     }
   ],
@@ -52,15 +41,10 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-package-1ba3c973-955f-4f85-ada8-f30a44e0e8cc"
+      "relatedSpdxElement": "SPDXRef-package-2a7f4754-749f-44e2-abd2-1513bfd22d91"
     },
     {
-      "spdxElementId": "SPDXRef-package-1ba3c973-955f-4f85-ada8-f30a44e0e8cc",
-      "relationshipType": "DYNAMIC_LINK",
-      "relatedSpdxElement": "SPDXRef-package-56ecc4ad-adb3-4631-a37c-79392d5eca6f"
-    },
-    {
-      "spdxElementId": "SPDXRef-package-1ba3c973-955f-4f85-ada8-f30a44e0e8cc",
+      "spdxElementId": "SPDXRef-package-2a7f4754-749f-44e2-abd2-1513bfd22d91",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-package-56ecc4ad-adb3-4631-a37c-79392d5eca6f"
     }
